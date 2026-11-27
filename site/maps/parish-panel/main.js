@@ -126,6 +126,7 @@ async function main() {
     getTooltip: ({ object }) => object && object.properties ? tooltip(object.properties.i) : null,
   });
   map.addControl(overlay);
+  window.atlas.overlay = overlay;
 
   const selSet = () => state.sel == null ? null : new Set(nbrs[state.sel]);
 
@@ -146,8 +147,12 @@ async function main() {
   function render() {
     const s = selSet();
     const layers = [
+      // One layer id per mode. Flipping `extruded` on a single layer makes
+      // deck.gl rebuild the polygons under a running colour transition, and
+      // the colours then stop updating (seen after 3D off and on again).
       new deck.GeoJsonLayer({
-        id: "parishes", data: fc, pickable: true, extruded: state.extrude, wireframe: false,
+        id: state.extrude ? "parishes-3d" : "parishes-2d",
+        data: fc, pickable: true, extruded: state.extrude, wireframe: false,
         elevationScale: state.escale,
         stroked: !state.extrude, filled: true,
         getFillColor: f => fill(f.properties.i, s),

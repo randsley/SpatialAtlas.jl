@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpatialAtlas</title>
+  <meta name="description" content="Interactive maps of Portuguese and European regional data, and of spatial econometric results.">
+  <link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+  <main class="gallery">
+    <header>
+      <h1>SpatialAtlas</h1>
+      <p>Interactive maps of the data behind
+        <a href="https://github.com/randsley/SpatialEconometrics.jl">SpatialEconometrics.jl</a>:
+        Portugal's municipalities and parishes from Statistics Portugal, Europe's regions
+        from Eurostat, and the spatial structure the models are estimated on.</p>
+    </header>
+
+    <div class="cards">
+      <a class="card" href="maps/parish-panel/index.html">
+        <div class="thumb" aria-hidden="true">
+          <svg viewBox="0 0 300 170">
+            <g fill="#21918c" opacity=".9">
+              <rect x="70" y="92" width="16" height="40"/><rect x="92" y="70" width="16" height="62"/>
+              <rect x="114" y="104" width="16" height="28"/><rect x="136" y="48" width="16" height="84" fill="#fde725"/>
+              <rect x="158" y="84" width="16" height="48" fill="#35b779"/><rect x="180" y="110" width="16" height="22" fill="#31688e"/>
+              <rect x="202" y="76" width="16" height="56" fill="#90d743"/>
+            </g>
+            <path d="M60 132 H232" stroke="#5d6678" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="body">
+          <h2>Parishes in 3D</h2>
+          <p>2,882 parishes, 2018–2023. Height and colour from two indicators; click a parish for its row of the weights matrix.</p>
+          <div class="tags"><span class="tag">extrusion</span><span class="tag">time slider</span><span class="tag">weights network</span></div>
+        </div>
+      </a>
+      <div class="card soon">
+        <div class="thumb" aria-hidden="true"></div>
+        <div class="body"><h2>Spillover pulse</h2><p>A shock to one parish spreading through (I − ρW)⁻¹, ring by ring, with ρ estimated on the panel.</p>
+          <div class="tags"><span class="tag">coming</span></div></div>
+      </div>
+      <div class="card soon">
+        <div class="thumb" aria-hidden="true"></div>
+        <div class="body"><h2>Europe's regions on a globe</h2><p>NUTS 2 regions from Eurostat, extruded on a globe.</p>
+          <div class="tags"><span class="tag">coming</span></div></div>
+      </div>
+    </div>
+
+    <footer>
+      Data: Statistics Portugal (INE), reused under EU Directive 2019/1024 with the source cited.
+      Boundaries: Informação geográfica cedida pela Direção-Geral do Território (CAOP, CC-BY-4.0).
+      Base map: OpenFreeMap, © OpenStreetMap contributors.
+      Source: <a href="https://github.com/randsley/SpatialAtlas.jl">SpatialAtlas.jl</a>.
+    </footer>
+  </main>
+</body>
+</html>

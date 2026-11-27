@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parishes in 3D</title>
+  <meta name="description" content="The 2,882 mainland Portuguese parishes, 2018-2023, in 3D: height and colour from INE indicators, with the contiguity weights as a network.">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="../../assets/atlas.css">
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/deck.gl@9.3.12/dist.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+</head>
+<body class="map-page">
+  <div id="map"></div>
+  <div class="loading" id="loading">Loading 2,882 parishes…</div>
+
+  <section class="panel intro" aria-label="About this map and its controls">
+    <a class="back" href="../../index.html">← SpatialAtlas</a>
+    <h1>Parishes in 3D</h1>
+    <p>The 2,882 mainland parishes on the 2013 map, 2018–2023. Each rises by one
+      indicator and is coloured by another. Click a parish to see its neighbours
+      in the weights matrix.</p>
+    <div class="field"><label for="height">Height</label><select id="height"></select></div>
+    <div class="field"><label for="colour">Colour</label><select id="colour"></select></div>
+    <div class="toggles">
+      <button id="t3d" aria-pressed="true" title="Extrude the parishes">3D</button>
+      <button id="tlinks" aria-pressed="false" title="Draw all 8,409 queen links">Weights network</button>
+    </div>
+  </section>
+
+  <aside class="panel card-info" id="info" aria-live="polite">
+    <button class="close" id="close" aria-label="Close">×</button>
+    <h2 id="i-name"></h2>
+    <div class="code mono" id="i-code"></div>
+    <table id="i-table"></table>
+  </aside>
+
+  <section class="panel legend" aria-label="Legend">
+    <h3 id="l-title"></h3>
+    <div class="ramp" id="l-ramp"></div>
+    <div class="breaks" id="l-breaks"></div>
+    <div class="height" id="l-height"></div>
+  </section>
+
+  <section class="panel time" aria-label="Year">
+    <button class="play" id="play" aria-label="Play">▶</button>
+    <input type="range" id="year" min="0" max="5" step="1" value="0" aria-label="Year">
+    <div class="year" id="yearlabel">2018</div>
+  </section>
+
+  <script src="main.js"></script>
+</body>
+</html>

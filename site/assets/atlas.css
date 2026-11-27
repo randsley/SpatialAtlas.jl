@@ -1,0 +1,95 @@
+/* SpatialAtlas: shared styles. Dark by design: the maps are drawn on a dark
+   base map, and the panels sit on top of them. */
+:root {
+  --bg: #0b0e14;
+  --panel: rgba(14, 18, 26, 0.86);
+  --panel-solid: #121722;
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #e8ebf1;
+  --muted: #98a1b3;
+  --faint: #5d6678;
+  --accent: #ffb347;
+  --accent-2: #5ec8e5;
+  --radius: 10px;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-2); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.mono { font-family: var(--mono); font-size: 12px; }
+.muted { color: var(--muted); }
+
+/* ---- gallery ---- */
+.gallery { max-width: 1080px; margin: 0 auto; padding: 56px 16px 80px; }
+.gallery header h1 { font-size: 40px; letter-spacing: -0.02em; margin: 0 0 8px; font-weight: 650; }
+.gallery header p { color: var(--muted); max-width: 640px; margin: 0; font-size: 16px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-top: 40px; }
+.card { display: block; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: inherit; transition: transform .15s ease, border-color .15s ease; }
+.card:hover { transform: translateY(-2px); border-color: rgba(255, 179, 71, 0.5); text-decoration: none; }
+.card .thumb { height: 170px; background: radial-gradient(120% 90% at 30% 20%, #2a3550 0%, #0f1420 70%); position: relative; }
+.card .thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card .body { padding: 14px 16px 16px; }
+.card h2 { font-size: 17px; margin: 0 0 4px; font-weight: 600; }
+.card p { margin: 0; color: var(--muted); font-size: 13px; }
+.card .tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.card.soon { opacity: .55; pointer-events: none; }
+.gallery footer { margin-top: 56px; color: var(--faint); font-size: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+
+/* ---- map pages ---- */
+.map-page { overflow: hidden; }
+#map { position: absolute; inset: 0; }
+.panel { position: absolute; background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
+.panel.intro { top: 16px; left: 16px; width: 330px; max-width: calc(100vw - 32px); padding: 16px 16px 14px; }
+.panel.intro h1 { font-size: 19px; margin: 0 0 4px; letter-spacing: -0.01em; font-weight: 650; }
+.panel.intro .back { font-size: 12px; color: var(--muted); }
+.panel.intro p { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
+.field { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; margin: 6px 0; }
+.field label { color: var(--muted); font-size: 12px; }
+select, button { font: inherit; color: var(--text); background: #1b2230; border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; }
+select:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+button { cursor: pointer; }
+button:hover { border-color: rgba(255, 255, 255, .25); }
+.toggles { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.toggles button[aria-pressed="true"] { background: rgba(255, 179, 71, .16); border-color: rgba(255, 179, 71, .55); color: var(--accent); }
+
+.panel.time { left: 50%; transform: translateX(-50%); bottom: 34px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; width: min(560px, calc(100vw - 32px)); }
+.panel.time .year { font: 600 26px/1 var(--mono); min-width: 64px; text-align: center; color: var(--accent); }
+.panel.time input[type=range] { flex: 1; accent-color: var(--accent); }
+.play { width: 38px; height: 38px; border-radius: 50%; padding: 0; display: grid; place-items: center; font-size: 15px; }
+
+.panel.legend { left: 16px; bottom: 34px; padding: 10px 12px; width: 250px; }
+.legend h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.ramp { display: flex; height: 10px; border-radius: 3px; overflow: hidden; }
+.ramp span { flex: 1; }
+.breaks { display: flex; justify-content: space-between; font: 10px var(--mono); color: var(--muted); margin-top: 3px; }
+.legend .height { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+.panel.card-info { top: 16px; right: 16px; width: 270px; padding: 12px 14px; display: none; }
+.panel.card-info.on { display: block; }
+.card-info h2 { margin: 0; font-size: 16px; }
+.card-info .code { color: var(--faint); }
+.card-info table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+.card-info td { padding: 3px 0; border-top: 1px solid var(--line); }
+.card-info td:last-child { text-align: right; font-family: var(--mono); }
+.card-info td.sub { text-align: left; font-family: var(--font); color: var(--muted); padding-top: 10px; }
+.card-info .close { position: absolute; top: 8px; right: 8px; padding: 0 7px; border: 0; background: transparent; color: var(--muted); font-size: 18px; }
+
+.deck-tooltip { font: 12px/1.45 var(--font) !important; background: var(--panel-solid) !important; color: var(--text) !important;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px !important; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; pointer-events: none; }
+.maplibregl-ctrl-attrib { font-size: 10px !important; background: rgba(14, 18, 26, .75) !important; color: var(--muted) !important; }
+.maplibregl-ctrl-attrib a { color: var(--muted) !important; }
+
+@media (max-width: 720px) {
+  .panel.intro { width: calc(100vw - 32px); padding: 12px; }
+  .panel.intro p { display: none; }
+  .panel.legend { display: none; }
+  .panel.card-info { top: auto; bottom: 110px; left: 16px; right: 16px; width: auto; }
+  .panel.time { bottom: 28px; }
+}

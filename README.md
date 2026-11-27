@@ -1,0 +1,72 @@
+# SpatialAtlas.jl
+
+Interactive maps of the data behind
+[SpatialEconometrics.jl](https://github.com/randsley/SpatialEconometrics.jl):
+Portugal's parishes and municipalities from Statistics Portugal
+([PortugalINE.jl](https://github.com/randsley/PortugalINE.jl)), Europe's regions
+from Eurostat (dataeuropa), and the spatial structure the models are estimated
+on. The maps run in the browser, drawn on the graphics card with
+[MapLibre GL](https://maplibre.org) and [deck.gl](https://deck.gl).
+
+**Role.** This repository draws; it does not fetch or compute data. Data
+arrives one way, as committed files, the same way SpatialEconometrics.jl
+receives its CSV and GAL files: a data repository writes a *layer* and it is
+committed under `site/data/<name>/`. Nothing here depends on those packages.
+
+## Maps
+
+| map | what it shows | techniques |
+|---|---|---|
+| [Parishes in 3D](site/maps/parish-panel/) | the 2,882 mainland parishes, 2018-2023: height and colour from two INE indicators; click a parish for its row of the weights matrix | extrusion, time slider with play, weights network, shareable URL state |
+
+Planned: a spillover pulse (a shock to one parish spreading through
+(I − ρW)⁻¹, with ρ estimated on the panel), and Europe's NUTS 2 regions on a
+globe.
+
+## Layers
+
+A layer is four files, written by `PortugalINE.write_webmap`:
+
+| file | contents |
+|---|---|
+| `<name>.topo.json` | TopoJSON in longitude and latitude; each shared border is one arc, simplified once, so neighbours stay flush |
+| `<name>.values.json` | unit codes and names, the periods, every column as `values[period][unit]` (`null` where INE suppressed it), with indicator and filter |
+| `<name>.links.json` | the weights' links as 0-based pairs `i < j`, and each unit's centroid |
+| `<name>_WEBMAP.md` | provenance and both credits |
+
+The geometry is for display only: it is simplified (20 m for the parishes).
+The links come from the exact geometry. For the parish layer, the arcs that
+TopoJSON shares reproduce the exact rook graph, all 8,283 links, checked with
+`topojson-client`.
+
+`check_layer` and `check_site` (the Julia package) refuse a layer whose units,
+values and links disagree, or that lacks a credit. CI runs them on every push,
+and Pages publishes only after they pass.
+
+## Run it locally
+
+```sh
+python -m http.server 8765 --directory site     # then open http://127.0.0.1:8765
+julia --project=. -e 'using Pkg; Pkg.test()'    # the layer checks
+```
+
+There is no build step. The pages load pinned library versions from unpkg
+and jsDelivr (`maplibre-gl@5.24.1`, `deck.gl@9.3.12`, `topojson-client@3.1.0`),
+and the base map comes from [OpenFreeMap](https://openfreemap.org).
+
+## Credits
+
+Every map shows, on the map itself, the credits that are conditions of reuse:
+
+- Statistics Portugal (INE): open for reuse under EU Directive 2019/1024, with
+  the source cited.
+- Informação geográfica cedida pela Direção-Geral do Território (CAOP,
+  [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)).
+- Base map: OpenFreeMap, © OpenStreetMap contributors.
+
+The idea of a gallery of interactive maps was prompted by
+[Mapped Earth](https://mapped.earth). Nothing here is copied from it.
+
+## Licence
+
+Code: MIT (see `LICENSE`). The data in `site/data` keeps its sources' terms.

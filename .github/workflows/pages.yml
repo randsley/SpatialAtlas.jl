@@ -11,13 +11,10 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     # The site is static: site/ is published as it stands, after the layer
     # checks pass, so a damaged layer never reaches the public map.
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2
@@ -30,5 +27,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+  deploy:
+    # A separate job. In the same job as the upload, deploy-pages once looked
+    # up the artifact half a second after it was finalised and found none
+    # (2026-11-27). Re-running that job then found two, one per attempt.
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

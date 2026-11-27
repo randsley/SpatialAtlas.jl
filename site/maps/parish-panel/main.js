@@ -17,11 +17,15 @@ const CREDITS = [
   `<a href="${PROVENANCE}" target="_blank">provenance</a>`,
 ];
 
-// Viridis, 7 classes: perceptually even, legible for colour-blind readers,
-// and bright enough on a dark base map at the top end.
-const PALETTE = ["#440154", "#443983", "#31688e", "#21918c", "#35b779", "#90d743", "#fde725"]
+// One hue, seven steps of lightness (ColorBrewer Blues): low values dark, high
+// values bright, which reads on the dark base map. Lightness alone carries the
+// order, so it holds for every kind of colour blindness and in greyscale. The
+// darkest step is mid-navy, not the darkest navy, so the lowest class stays
+// distinct from the base map.
+const PALETTE = ["#08519c", "#2171b5", "#4292c6", "#6baed6", "#9ecae1", "#c6dbef", "#eff3ff"]
   .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
-const NODATA = [70, 76, 90];
+const NODATA = [74, 74, 74];         // neutral grey: no hue, apart from the ramp
+const SELECTED = [255, 179, 71];     // orange: the one colour that is not on the ramp
 const MAX_HEIGHT = 25000;   // metres for the top percentile, at the country view
 
 const fmtInt = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
@@ -34,7 +38,7 @@ async function getJSON(url) {
   return r.json();
 }
 
-// Quantile breaks over every year at once, so colours compare across years.
+// Quantile breaks: within one year, or over every year at once.
 function quantileBreaks(values, k) {
   const v = values.filter(x => x != null && isFinite(x)).sort((a, b) => a - b);
   const out = [];
@@ -55,7 +59,7 @@ function classOf(x, breaks) {
 
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
-  return { year: h.get("year"), height: h.get("h"), colour: h.get("c"), sel: h.get("p") };
+  return { year: h.get("year"), height: h.get("h"), colour: h.get("c"), sel: h.get("p"), scale: h.get("s") };
 }
 
 async function main() {
@@ -77,14 +81,21 @@ async function main() {
     income: { label: "Gross declared income per taxpayer", unit: " €", fmt: fmtInt, values: col("income"), src: "INE 0012748" },
     area_km2: { label: "Area", unit: " km²", fmt: fmt1, values: area, src: "INE 0011866" },
   };
+  // Two scales. "Within each year" (the default) ranks parishes against the
+  // same year, so every year spreads over the whole ramp: income rose by about
+  // a quarter over 2018-2023, and with one scale for all years 2023 put 52% of
+  // parishes in the top two classes and 2% in the bottom one. "All years"
+  // ranks against every year at once, which shows the rise itself.
+  // Heights are percentile ranks too: births per km² run from a median of 0.3
+  // to 231 in central Lisbon, so a height proportional to the value leaves all
+  // but a few parishes flat.
+  const sortv = a => a.filter(x => x != null && isFinite(x)).sort((p, q) => p - q);
   for (const v of Object.values(VARS)) {
     const all = v.values.flat();
-    v.breaks = quantileBreaks(all, PALETTE.length);
-    // Heights are percentile ranks over all years: births per km² run from a
-    // median of 0.3 to 231 in central Lisbon, so any scale proportional to the
-    // value leaves all but a few parishes flat.
-    v.sorted = all.filter(x => x != null && isFinite(x)).sort((a, b) => a - b);
+    v.all = { breaks: quantileBreaks(all, PALETTE.length), sorted: sortv(all) };
+    v.year = v.values.map(row => ({ breaks: quantileBreaks(row, PALETTE.length), sorted: sortv(row) }));
   }
+  const scaleOf = (k, t = state.t) => state.scale === "all" ? VARS[k].all : VARS[k].year[t];
 
   // Neighbours of each parish, from the queen links of the exact geometry.
   const nbrs = Array.from({ length: n }, () => []);
@@ -96,6 +107,7 @@ async function main() {
     height: VARS[h0.height] ? h0.height : "births_density",
     colour: VARS[h0.colour] ? h0.colour : "income",
     sel: h0.sel && index.has(h0.sel) ? index.get(h0.sel) : null,
+    scale: h0.scale === "all" ? "all" : "year",
     extrude: true, links: false, playing: null, escale: 1,
   };
   // Heights shrink as you zoom in, by about half per level, so a parish 2 km
@@ -132,16 +144,16 @@ async function main() {
 
   function fill(i, s) {
     const v = VARS[state.colour].values[state.t][i];
-    const c = v == null ? NODATA : PALETTE[classOf(v, VARS[state.colour].breaks)];
+    const c = v == null ? NODATA : PALETTE[classOf(v, scaleOf(state.colour).breaks)];
     if (s == null) return [...c, 235];
-    if (i === state.sel) return [255, 255, 255, 255];
+    if (i === state.sel) return [...SELECTED, 255];
     if (s.has(i)) return [...c, 255];
     return [...c, 28];   // the rest fade, so the neighbourhood stands out
   }
   function elevation(i) {
     if (!state.extrude) return 0;
     const v = VARS[state.height].values[state.t][i];
-    return v == null ? 0 : percentile(VARS[state.height].sorted, v) * MAX_HEIGHT;
+    return v == null ? 0 : percentile(scaleOf(state.height).sorted, v) * MAX_HEIGHT;
   }
 
   function render() {
@@ -161,7 +173,7 @@ async function main() {
         material: { ambient: 0.55, diffuse: 0.6, shininess: 24, specularColor: [40, 40, 40] },
         autoHighlight: s == null, highlightColor: [255, 179, 71, 230],
         transitions: { getElevation: 650, getFillColor: 450 },
-        updateTriggers: { getFillColor: [state.colour, state.t, state.sel], getElevation: [state.height, state.t, state.extrude] },
+        updateTriggers: { getFillColor: [state.colour, state.t, state.sel, state.scale], getElevation: [state.height, state.t, state.extrude, state.scale] },
         onClick: ({ object }) => select(object ? object.properties.i : null, false),
       }),
     ];
@@ -200,12 +212,13 @@ async function main() {
     const v = VARS[state.colour];
     document.getElementById("l-title").textContent = `${v.label}, ${vals.periods[state.t]}`;
     document.getElementById("l-ramp").innerHTML = PALETTE.map(c => `<span style="background:rgb(${c})"></span>`).join("");
-    const b = v.breaks;
+    const b = scaleOf(state.colour).breaks;
     document.getElementById("l-breaks").innerHTML =
       `<span>${v.fmt.format(b[0])}</span><span>${v.fmt.format(b[Math.floor(b.length / 2)])}</span><span>${v.fmt.format(b[b.length - 1])}</span>`;
+    const over = state.scale === "all" ? "over all years" : `within ${vals.periods[state.t]}`;
     document.getElementById("l-height").textContent = state.extrude
-      ? `Height: percentile of ${VARS[state.height].label.toLowerCase()}. Colours: quantiles. Both over all years.`
-      : "Colours are quantiles over all years.";
+      ? `Height: percentile of ${VARS[state.height].label.toLowerCase()}. Colours: quantiles. Both ranked ${over}.`
+      : `Colours: quantiles, ranked ${over}.`;
   }
 
   function info() {
@@ -233,6 +246,7 @@ async function main() {
   }
   function writeHash() {
     const h = new URLSearchParams({ year: vals.periods[state.t], h: state.height, c: state.colour });
+    if (state.scale === "all") h.set("s", "all");
     if (state.sel != null) h.set("p", vals.units[state.sel]);
     history.replaceState(null, "", "#" + h.toString());
   }
@@ -248,6 +262,13 @@ async function main() {
     render();
   };
   tl.onclick = () => { state.links = !state.links; tl.setAttribute("aria-pressed", state.links); render(); };
+  const ts = document.getElementById("tscale");
+  const showScale = () => {
+    ts.setAttribute("aria-pressed", state.scale === "all");
+    ts.textContent = state.scale === "all" ? "Ranked over all years" : "Ranked within each year";
+  };
+  ts.onclick = () => { state.scale = state.scale === "all" ? "year" : "all"; showScale(); render(); };
+  showScale();
   const play = document.getElementById("play");
   play.onclick = () => {
     if (state.playing) { clearInterval(state.playing); state.playing = null; play.textContent = "▶"; play.setAttribute("aria-label", "Play"); return; }

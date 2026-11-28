@@ -1,6 +1,6 @@
 # portugal_parishes_panel: web map layers
 
-> Source: Statistics Portugal (INE), indicators 0008234, 0011866, 0012748, reference periods 2018 to 2023, extracted 2026-11-26. Informação geográfica cedida pela Direção-Geral do Território (CAOP, CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/) Informação geográfica cedida pela Direção-Geral do Território (CAOP, CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/)
+> Source: Statistics Portugal (INE), indicators 0008234, 0011866, 0012748, reference periods 2018 to 2023, extracted 2026-11-26. Informação geográfica cedida pela Direção-Geral do Território (CAOP, CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/)
 
 Both credits are conditions of reuse: show them on any map drawn from these files.
 

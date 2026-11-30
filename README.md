@@ -2,10 +2,10 @@
 
 Interactive maps of the data behind
 [SpatialEconometrics.jl](https://github.com/randsley/SpatialEconometrics.jl):
-Portugal's parishes and municipalities from Statistics Portugal
-([PortugalINE.jl](https://github.com/randsley/PortugalINE.jl)), Europe's regions
-from Eurostat (dataeuropa), and the spatial structure the models are estimated
-on. The maps run in the browser, drawn on the graphics card with
+Portugal's parishes from Statistics Portugal
+([PortugalINE.jl](https://github.com/randsley/PortugalINE.jl)), and the spatial
+structure the models are estimated on. Municipalities and Europe's regions are
+planned (below). The maps run in the browser, drawn on the graphics card with
 [MapLibre GL](https://maplibre.org) and [deck.gl](https://deck.gl).
 
 **Role.** This repository draws; it does not fetch or compute data. Data
@@ -19,9 +19,18 @@ committed under `site/data/<name>/`. Nothing here depends on those packages.
 |---|---|---|
 | [Parishes in 3D](site/maps/parish-panel/) | the 2,882 mainland parishes, 2018-2023: height and colour from two INE indicators; click a parish for its row of the weights matrix | extrusion, time slider with play, weights network, shareable URL state |
 
-Planned: a spillover pulse (a shock to one parish spreading through
-(I − ρW)⁻¹, with ρ estimated on the panel), and Europe's NUTS 2 regions on a
-globe.
+Planned, in order:
+
+1. **Municipalities**, with the Azores and Madeira as insets. PortugalINE.jl
+   already writes the layer format.
+2. **Europe's NUTS 2 regions on a globe**, once dataeuropa writes a layer.
+
+Blocked: a **spillover pulse** (a shock to one parish spreading through
+(I − ρW)⁻¹). The ρ̂ estimated on the parishes measures spatial dependence, not
+a spillover: spatially correlated errors with no spatial lag give the same ρ̂
+(SpatialEconometrics.jl, notebook 11, section 8). A map that spreads a shock
+by that ρ̂ would show a reading the data do not support. It waits until a lag
+can be told apart from correlated errors.
 
 ## Layers
 

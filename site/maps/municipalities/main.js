@@ -47,6 +47,12 @@ const CHANGE_LABELS = ["fell more than 25", "fell 10 to 25", "fell 3 to 10", "wi
 const OUTLINE = [8, 10, 16, 170], NODATA_LINE = [150, 155, 165, 200];
 const SELECT_LINE = [255, 255, 255, 255], SELECT_HALO = [0, 0, 0, 200];
 const LINKS = [94, 200, 229, 170];
+const NODATA_3D = [70, 74, 84, 150];   // in 3D no outline is drawn, so no data is a flat dim grey
+// 3D: height is a second indicator's percentile rank within the year, as on
+// the parish map (a height proportional to population would leave all but
+// Lisbon and Porto flat). Metres for the top percentile at the opening view;
+// heights shrink as you zoom in, by about half per level.
+const MAX_HEIGHT = 30000;
 
 // The islands, by the district part of the DICO code, and their inset views.
 const REGIONS = {
@@ -84,7 +90,8 @@ function scale(row) {
 }
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
-  return { year: h.get("year"), colour: h.get("c"), mode: h.get("m"), sel: h.get("p"), links: h.get("l") };
+  return { year: h.get("year"), colour: h.get("c"), mode: h.get("m"), sel: h.get("p"), links: h.get("l"),
+           height: h.get("h"), d3: h.get("3d") };
 }
 
 async function main() {
@@ -138,12 +145,18 @@ async function main() {
     mode: h0.mode === "change" ? "change" : "level",
     sel: h0.sel && index.has(h0.sel) ? index.get(h0.sel) : null,
     links: h0.links === "1", playing: null,
+    height: VARS[h0.height] ? h0.height : "pop",
+    // 3D is for levels only: a change in rank can be negative.
+    extrude: h0.d3 === "1" && h0.mode !== "change", escale: 1,
   };
 
   // Controls.
   const cs = document.getElementById("colour");
   for (const [k, v] of Object.entries(VARS)) cs.add(new Option(v.label, k));
   cs.value = state.colour;
+  const hs = document.getElementById("height");
+  for (const [k, v] of Object.entries(VARS)) hs.add(new Option(v.label, k));
+  hs.value = state.height;
   const slider = document.getElementById("year");
   slider.max = T - 1; slider.value = state.t;
 
@@ -153,11 +166,14 @@ async function main() {
     style: "https://tiles.openfreemap.org/styles/dark",
     bounds: MAINLAND, fitBoundsOptions: { padding: pad() },
     attributionControl: { compact: true, customAttribution: CREDITS },
+    maxPitch: 75,
   });
   function pad() {
     return wide() ? { top: 24, bottom: 120, left: 380, right: 340 } : { top: 170, bottom: 120, left: 16, right: 16 };
   }
-  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  let zoom0 = null;    // the opening zoom, where heights are at full scale
+  const escaleAt = z => Math.min(1, Math.pow(2, -0.85 * (z - zoom0)));
 
   // The insets: fixed views of the islands on a plain background (the base
   // map's ocean says nothing at this scale), clickable but not pannable.
@@ -191,22 +207,40 @@ async function main() {
     return state.mode === "change" ? CHANGE[classOf(x, CHANGE_BREAKS)] : LEVEL[classOf(x, V().year[state.t].breaks)];
   }
   const selSet = () => state.sel == null ? null : new Set([state.sel, ...nbrs[state.sel]]);
+  function elevation(i) {
+    const p = VARS[state.height].year[state.t].pct[i];
+    return p == null ? 0 : (p / 100) * MAX_HEIGHT;
+  }
+  // A unit's rings, as paths: for the selection outline, at the top of its prism in 3D.
+  function rings(f, z) {
+    const g = f.geometry, polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+    return polys.flat().map(r => r.map(([x, y]) => [x, y, z]));
+  }
 
   function layersFor(view, s) {
+    // The insets stay flat: at their scale the islands would be spikes.
+    const flat = view.has != null || !state.extrude;
+    const top = i => flat ? 0 : elevation(i) * state.escale + 30;
     const fill = f => {
       const i = f.properties.i, c = colourOf(i);
-      if (c == null) return [0, 0, 0, 0];             // no data: outline only
+      if (c == null) return flat ? [0, 0, 0, 0] : NODATA_3D;   // no data: outline only (flat)
       return [...c, s == null || s.has(i) ? 240 : 40];  // the rest fade, so the neighbourhood stands out
     };
     const layers = [
+      // One layer id per mode: flipping `extruded` on one layer stops its
+      // colours updating (see the parish map).
       new deck.GeoJsonLayer({
-        id: "municipalities", data: view.features, pickable: true, stroked: true, filled: true,
+        id: flat ? "municipalities" : "municipalities-3d", data: view.features, pickable: true,
+        stroked: flat, filled: true, extruded: !flat, wireframe: false, elevationScale: state.escale,
         getFillColor: fill,
+        getElevation: f => flat ? 0 : elevation(f.properties.i),
         getLineColor: f => colourOf(f.properties.i) == null ? NODATA_LINE : OUTLINE,
         getLineWidth: f => colourOf(f.properties.i) == null ? 1.2 : 0.6, lineWidthUnits: "pixels",
+        material: { ambient: 0.55, diffuse: 0.6, shininess: 24, specularColor: [40, 40, 40] },
         autoHighlight: s == null, highlightColor: [255, 255, 255, 70],
-        transitions: { getFillColor: 450 },
-        updateTriggers: { getFillColor: [state.colour, state.t, state.sel, state.mode],
+        transitions: { getFillColor: 450, getElevation: 650 },
+        updateTriggers: { getFillColor: [state.colour, state.t, state.sel, state.mode, flat],
+                          getElevation: [state.height, state.t, flat],
                           getLineColor: [state.colour, state.t, state.mode], getLineWidth: [state.colour, state.t, state.mode] },
         onClick: ({ object }) => select(object ? object.properties.i : null),
       }),
@@ -217,37 +251,49 @@ async function main() {
     if (edges.length) {
       layers.push(new deck.LineLayer({
         id: "links", data: edges, pickable: false,
-        getSourcePosition: e => lk.centroids[e[0]], getTargetPosition: e => lk.centroids[e[1]],
+        getSourcePosition: e => [...lk.centroids[e[0]], top(e[0])],
+        getTargetPosition: e => [...lk.centroids[e[1]], top(e[1])],
         getColor: state.sel == null ? LINKS : SELECT_LINE,
         getWidth: state.sel == null ? 1 : 2, widthUnits: "pixels",
+        // On top of the prisms, which would otherwise hide links between lower ones.
+        parameters: { depthCompare: "always" },
+        updateTriggers: { getSourcePosition: [state.height, state.t, flat, state.escale],
+                          getTargetPosition: [state.height, state.t, flat, state.escale] },
       }));
     }
-    // The selection: a white outline over a dark halo, seen on any fill.
+    // The selection: a white outline over a dark halo, seen on any fill; in
+    // 3D it runs round the top of the prism.
     if (state.sel != null && (!view.has || view.has.has(state.sel))) {
       const f = view.features.features.find(g => g.properties.i === state.sel);
+      const paths = rings(f, top(state.sel));
       for (const [id, colour, w] of [["sel-halo", SELECT_HALO, 5], ["sel-line", SELECT_LINE, 2.2]]) {
-        layers.push(new deck.GeoJsonLayer({
-          id, data: [f], pickable: false, filled: false, stroked: true,
-          getLineColor: colour, getLineWidth: w, lineWidthUnits: "pixels",
+        layers.push(new deck.PathLayer({
+          id, data: paths, pickable: false, getPath: p => p,
+          getColor: colour, getWidth: w, widthUnits: "pixels", jointRounded: true,
+          parameters: { depthCompare: "always" },
         }));
       }
     }
     return layers;
   }
 
-  function render() {
+  // Zooming changes only the heights' scale, so it redraws the layers alone:
+  // the legend, card and URL stay as they are.
+  function draw() {
     const s = selSet();
     for (const v of views) v.overlay.setProps({ layers: layersFor(v, s) });
-    legend(); info(); writeHash();
   }
+  function render() { draw(); legend(); info(); writeHash(); }
 
   function tooltip(i) {
     const y = vals.periods[state.t], v = V();
     const x = v.values[state.t][i], p = v.year[state.t].pct[i], d = v.change[state.t][i];
     const body = x == null ? "no data" : `${v.fmt.format(x)}${v.unit} · percentile ${fmt0.format(p)}`
       + (state.mode === "change" && d != null ? ` (${signed(d)} since ${vals.periods[0]})` : "");
+    const hrow = state.extrude && state.height !== state.colour && regionOf(vals.units[i]) === "mainland"
+      ? `<div><span style="color:var(--muted)">${VARS[state.height].short}</span> ${val(state.height, i)} (height)</div>` : "";
     return { html: `<b>${esc(vals.names[i])}</b> <span class="mono" style="color:var(--faint)">${vals.units[i]} · ${y}</span>`
-      + `<div><span style="color:var(--muted)">${v.short}</span> ${body}</div>` };
+      + `<div><span style="color:var(--muted)">${v.short}</span> ${body}</div>` + hrow };
   }
   function val(k, i, t = state.t) {
     const x = VARS[k].values[t][i];
@@ -297,7 +343,8 @@ async function main() {
     document.getElementById("l-note").textContent = change
       ? (t === 0 ? `Choose a later year: this is the base year.`
          : `Percentile points gained or lost since ${vals.periods[0]}, each year ranked over all ${n}. A rise is a higher rank, whatever the indicator: for RSI, relatively more recipients.`)
-      : `Classes: the 10th, 25th, 50th, 75th, 90th and 97th percentiles of ${y}'s ${have.length} values. Ticks: each municipality.`;
+      : `Classes: the 10th, 25th, 50th, 75th, 90th and 97th percentiles of ${y}'s ${have.length} values. Ticks: each municipality.`
+        + (state.extrude ? ` Height: percentile of ${VARS[state.height].short.toLowerCase()} within ${y}; the islands stay flat.` : "");
     document.getElementById("note").textContent = v.note;
   }
 
@@ -331,11 +378,26 @@ async function main() {
     const h = new URLSearchParams({ year: vals.periods[state.t], c: state.colour });
     if (state.mode === "change") h.set("m", "change");
     if (state.links) h.set("l", "1");
+    if (state.extrude) { h.set("3d", "1"); h.set("h", state.height); }
     if (state.sel != null) h.set("p", vals.units[state.sel]);
     history.replaceState(null, "", "#" + h.toString());
   }
 
   cs.onchange = () => { state.colour = cs.value; render(); };
+  hs.onchange = () => { state.height = hs.value; render(); };
+  const t3d = document.getElementById("t3d"), hf = document.getElementById("hfield");
+  const show3d = () => {
+    t3d.setAttribute("aria-pressed", state.extrude);
+    t3d.disabled = state.mode === "change";
+    t3d.title = state.mode === "change" ? "3D shows levels only: a change in rank can be negative"
+      : "Raise each mainland municipality by a second indicator";
+    hf.hidden = !state.extrude;
+  };
+  const set3d = on => {
+    state.extrude = on; show3d();
+    map.easeTo({ pitch: on ? 50 : 0, bearing: on ? -12 : 0, duration: 800 });
+  };
+  t3d.onclick = () => { set3d(!state.extrude); render(); };
   slider.oninput = () => setYear(+slider.value);
   document.getElementById("close").onclick = () => select(null);
   const tm = document.getElementById("tmode"), tl = document.getElementById("tlinks");
@@ -343,8 +405,12 @@ async function main() {
     tm.setAttribute("aria-pressed", state.mode === "change");
     tm.textContent = state.mode === "change" ? `Change since ${vals.periods[0]}` : "Level in the year";
   };
-  tm.onclick = () => { state.mode = state.mode === "change" ? "level" : "change"; showMode(); render(); };
-  showMode();
+  tm.onclick = () => {
+    state.mode = state.mode === "change" ? "level" : "change"; showMode();
+    if (state.mode === "change" && state.extrude) set3d(false); else show3d();
+    render();
+  };
+  showMode(); show3d();
   tl.setAttribute("aria-pressed", state.links);
   tl.onclick = () => { state.links = !state.links; tl.setAttribute("aria-pressed", state.links); render(); };
   const play = document.getElementById("play");
@@ -361,7 +427,14 @@ async function main() {
     else if (e.key === " ") { e.preventDefault(); play.click(); }
   });
 
+  map.on("zoom", () => {
+    if (zoom0 == null) return;
+    const e = escaleAt(map.getZoom());
+    if (Math.abs(e - state.escale) / state.escale > 0.04) { state.escale = e; if (state.extrude) draw(); }
+  });
   map.on("load", () => {
+    zoom0 = map.getZoom();
+    if (state.extrude) map.jumpTo({ pitch: 50, bearing: -12 });
     document.getElementById("loading").remove(); setYear(state.t);
     if (state.sel != null) select(state.sel);     // a shared link opens on its municipality
   });

@@ -13,6 +13,10 @@
   percentile rank since 2015 on a diverging blue (fall) and orange (rise)
   scale, checked in simulated colour blindness. On this map the selection
   is a white outline, since orange is the rise. (2026-12-02)
+- Municipalities: an optional **3D** view (levels only), raising each
+  mainland municipality by a second indicator's percentile rank within the
+  year, population by default; the insets stay flat. Zooming redraws only the
+  layers. (2026-12-02)
 
 ### Changed
 - Colours: a single-hue blue lightness ramp instead of viridis. It is

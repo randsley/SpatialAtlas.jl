@@ -22,7 +22,9 @@
       Each year is ranked on its own, over all 308. Click a municipality to see
       its neighbours in the weights matrix.</p>
     <div class="field"><label for="colour">Indicator</label><select id="colour"></select></div>
+    <div class="field" id="hfield" hidden><label for="height">Height</label><select id="height"></select></div>
     <div class="toggles">
+      <button id="t3d" aria-pressed="false">3D</button>
       <button id="tmode" aria-pressed="false" title="Colour by the level in the year shown, or by the change in percentile rank since 2015">Level in the year</button>
       <button id="tlinks" aria-pressed="false" title="Draw all 771 queen links">Weights network</button>
     </div>
@@ -55,6 +57,6 @@
   </section>
 
   <!-- Bump v= with each change to main.js, so browsers fetch the new one. -->
-  <script src="main.js?v=2"></script>
+  <script src="main.js?v=4"></script>
 </body>
 </html>

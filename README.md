@@ -17,7 +17,7 @@ committed under `site/data/<name>/`. Nothing here depends on those packages.
 | map | what it shows | techniques |
 |---|---|---|
 | [Parishes in 3D](site/maps/parish-panel/) | the 2,882 mainland parishes, 2018-2023: height and colour from two INE indicators; click a parish for its row of the weights matrix | extrusion, time slider with play, weights network, shareable URL state |
-| [Municipalities, 2015–2024](site/maps/municipalities/) | all 308 municipalities, the Azores and Madeira in insets: minimum-income and unemployment-benefit rates, income, Gini, P80/P20, density; by level in the year or by change in percentile rank since 2015 | island insets on one state, a legend that states values (a tick per municipality, class ranges and counts), tail-split classes, a diverging change scale |
+| [Municipalities, 2015–2024](site/maps/municipalities/) | all 308 municipalities, the Azores and Madeira in insets: minimum-income and unemployment-benefit rates, income, Gini, P80/P20, density; by level in the year or by change in percentile rank since 2015 | optional 3D (height from a second indicator), island insets on one state, a legend that states values (a tick per municipality, class ranges and counts), tail-split classes, a diverging change scale |
 
 Planned: **Europe's NUTS 2 regions on a globe**, once dataeuropa writes a layer.
 

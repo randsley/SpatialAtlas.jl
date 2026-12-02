@@ -3,6 +3,17 @@
 ## Unreleased
 
 ### Added
+- **Europe's regions on a globe**: the 258 NUTS 2 regions of the EU, Norway
+  and Switzerland, 1999–2025, from a new layer (`europe_nuts2`) that
+  SpatialEconometrics.jl's build writes through `PortugalINE.write_layer`:
+  Eurostat's regional series, OpenStreetMap boundaries clipped to land
+  (ODbL), the 11 outermost regions drawn where they are, with no links. Drawn
+  with MapLibre's own fill, line and fill-extrusion layers on its globe, not
+  deck.gl, whose line layers do not draw on the globe in 9.3. The
+  municipalities map's legend, tail-split classes and change mode, with
+  changes measured from each indicator's first year with nine regions in ten.
+- `check_layer` checks credits by source: INE and DGT for Portuguese layers,
+  Eurostat, OpenStreetMap and the ODbL for European ones. (2026-12-02)
 - **Municipalities, 2015–2024**: all 308 municipalities from PortugalINE.jl's
   layer, the mainland on the base map and the Azores and Madeira in two
   insets on the same state (year, indicator, selection). Rates per resident

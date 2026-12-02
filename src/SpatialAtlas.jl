@@ -100,13 +100,34 @@ function check_layer(dir::AbstractString, name::AbstractString)
     end
 
     md = read(f("_WEBMAP.md"), String)
-    occursin("Statistics Portugal", md) || occursin("INE", md) ||
-        _fail(name, "the provenance file does not cite INE")
-    occursin("Direção-Geral do Território", md) ||
-        _fail(name, "the provenance file lacks DGT's CC-BY credit for CAOP")
+    _check_credits(name, md)
 
     return (units = n, periods = T, columns = order, links = length(lk.links),
             level = String(vals.level))
+end
+
+# Each layer's sources set the credits its provenance must carry. A layer
+# whose sources are not one of these is refused: add its credits here first.
+const CREDITS = [
+    "Portugal (INE, CAOP)" => [
+        ("Statistics Portugal", "INE") => "does not cite INE",
+        ("Direção-Geral do Território",) => "lacks DGT's CC-BY credit for CAOP"],
+    "Europe (Eurostat, OpenStreetMap)" => [
+        ("Eurostat",) => "does not cite Eurostat",
+        ("© OpenStreetMap contributors",) => "lacks the OpenStreetMap credit",
+        ("Open Database License",) => "does not offer the OSM-derived geometry under the ODbL"],
+]
+
+function _check_credits(name, md)
+    # The layer's source is whichever set it names first: INE or Eurostat.
+    portugal = occursin("Statistics Portugal", md) || occursin("CAOP", md)
+    europe = occursin("Eurostat", md) && occursin("OpenStreetMap", md)
+    (portugal || europe) || _fail(name, "the provenance file names no known source: " *
+        join(first.(CREDITS), " or ") * ". Add the layer's credits to `CREDITS` first.")
+    set = portugal ? CREDITS[1] : CREDITS[2]
+    for (words, why) in last(set)
+        any(w -> occursin(w, md), words) || _fail(name, "the provenance file " * why)
+    end
 end
 
 """

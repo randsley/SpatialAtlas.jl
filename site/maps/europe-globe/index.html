@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Europe's regions on a globe</title>
+  <meta name="description" content="Europe's 258 NUTS 2 regions, the outermost regions included, on a globe: GDP per head, growth, unemployment and investment from Eurostat, with boundaries from OpenStreetMap.">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="../../assets/atlas.css">
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+</head>
+<body class="map-page">
+  <div id="map"></div>
+  <div class="loading" id="loading">Loading 258 regions…</div>
+  <div class="tip" id="tip" hidden></div>
+
+  <section class="panel intro" aria-label="About this map and its controls">
+    <a class="back" href="../../index.html">← SpatialAtlas</a>
+    <h1>Europe's regions on a globe</h1>
+    <p>All 258 NUTS 2 regions of the EU, Norway and Switzerland, the outermost
+      regions where they are. Each year is ranked on its own. Drag to turn the
+      globe; click a region for its figures and neighbours.</p>
+    <div class="field"><label for="colour">Indicator</label><select id="colour"></select></div>
+    <div class="field" id="hfield" hidden><label for="height">Height</label><select id="height"></select></div>
+    <div class="field"><label for="view">Go to</label><select id="view"></select></div>
+    <div class="toggles">
+      <button id="t3d" aria-pressed="false">3D</button>
+      <button id="tmode" aria-pressed="false">Level in the year</button>
+    </div>
+    <p class="note" id="note"></p>
+  </section>
+
+  <aside class="panel card-info scroll" id="info" aria-live="polite">
+    <button class="close" id="close" aria-label="Close">×</button>
+    <h2 id="i-name"></h2>
+    <div class="code mono" id="i-code"></div>
+    <table id="i-table"></table>
+  </aside>
+
+  <section class="panel legend wide" aria-label="Legend">
+    <h3 id="l-title"></h3>
+    <svg id="l-strip" class="strip" width="246" height="34" role="img"></svg>
+    <table class="classes" id="l-classes"></table>
+    <div class="height" id="l-note"></div>
+  </section>
+
+  <section class="panel time" aria-label="Year">
+    <button class="play" id="play" aria-label="Play">▶</button>
+    <input type="range" id="year" min="0" max="1" step="1" value="1" aria-label="Year">
+    <div class="year" id="yearlabel"></div>
+  </section>
+
+  <!-- Bump v= with each change to main.js, so browsers fetch the new one. -->
+  <script src="main.js?v=1"></script>
+</body>
+</html>

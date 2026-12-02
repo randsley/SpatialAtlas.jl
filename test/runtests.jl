@@ -44,6 +44,7 @@ end
         (".links.json", l -> push!(l["links"], l["links"][1]), "repeated"),
         (".links.json", l -> pop!(l["centroids"]), "one per unit"),
         ("_WEBMAP.md", s -> replace(s, "Direção-Geral do Território" => "someone"), "CC-BY"),
+        ("_WEBMAP.md", s -> replace(s, "Statistics Portugal" => "someone", "CAOP" => "x", "INE" => "y"), "names no known source"),
     ]
     for (file, edit!, why) in cases
         d, name = damaged(edit!, file)
@@ -52,10 +53,21 @@ end
     end
     d = mktempdir()
     @test_throws ArgumentError check_layer(d, "nothing")
+    # A European layer needs Eurostat's and OSM's credits and the ODbL.
+    md = "> Source: Eurostat.
+>
+> Boundaries: © OpenStreetMap contributors, available under the Open Database License (ODbL)
+"
+    @test SpatialAtlas._check_credits("x", md) === nothing
+    for (cut, why) in [("© OpenStreetMap contributors" => "OpenStreetMap data", "OpenStreetMap credit"),
+                       ("Open Database License" => "a licence", "ODbL")]
+        err = try SpatialAtlas._check_credits("x", replace(md, cut)); nothing catch e; e end
+        @test err isa ArgumentError && occursin(why, err.msg)
+    end
 end
 
 @testset "the pages load what exists, from pinned versions" begin
-    maps = ["parish-panel", "municipalities"]
+    maps = ["parish-panel", "municipalities", "europe-globe"]
     for page in ["index.html"; [joinpath("maps", m, "index.html") for m in maps]]
         html = read(joinpath(SITE, page), String)
         # Every library is pinned to an exact version.

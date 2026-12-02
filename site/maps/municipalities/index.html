@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Municipalities, 2015–2024</title>
+  <meta name="description" content="All 308 Portuguese municipalities, mainland, Azores and Madeira, 2015-2024: minimum income, unemployment benefits, income and inequality from INE, with the contiguity weights.">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="../../assets/atlas.css">
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/deck.gl@9.3.12/dist.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+</head>
+<body class="map-page">
+  <div id="map"></div>
+  <div class="loading" id="loading">Loading 308 municipalities…</div>
+
+  <section class="panel intro" aria-label="About this map and its controls">
+    <a class="back" href="../../index.html">← SpatialAtlas</a>
+    <h1>Municipalities, 2015–2024</h1>
+    <p>All 308 municipalities: the mainland, the Azores and Madeira (insets).
+      Each year is ranked on its own, over all 308. Click a municipality to see
+      its neighbours in the weights matrix.</p>
+    <div class="field"><label for="colour">Indicator</label><select id="colour"></select></div>
+    <div class="toggles">
+      <button id="tmode" aria-pressed="false" title="Colour by the level in the year shown, or by the change in percentile rank since 2015">Level in the year</button>
+      <button id="tlinks" aria-pressed="false" title="Draw all 771 queen links">Weights network</button>
+    </div>
+    <p class="note" id="note"></p>
+  </section>
+
+  <aside class="panel card-info scroll" id="info" aria-live="polite">
+    <button class="close" id="close" aria-label="Close">×</button>
+    <h2 id="i-name"></h2>
+    <div class="code mono" id="i-code"></div>
+    <table id="i-table"></table>
+  </aside>
+
+  <section class="panel legend wide" aria-label="Legend">
+    <h3 id="l-title"></h3>
+    <svg id="l-strip" class="strip" width="246" height="34" role="img"></svg>
+    <table class="classes" id="l-classes"></table>
+    <div class="height" id="l-note"></div>
+  </section>
+
+  <div class="insets" aria-label="The islands">
+    <figure class="panel inset az"><div id="map-az"></div><figcaption>Azores</figcaption></figure>
+    <figure class="panel inset md"><div id="map-md"></div><figcaption>Madeira</figcaption></figure>
+  </div>
+
+  <section class="panel time" aria-label="Year">
+    <button class="play" id="play" aria-label="Play">▶</button>
+    <input type="range" id="year" min="0" max="9" step="1" value="9" aria-label="Year">
+    <div class="year" id="yearlabel">2024</div>
+  </section>
+
+  <!-- Bump v= with each change to main.js, so browsers fetch the new one. -->
+  <script src="main.js?v=2"></script>
+</body>
+</html>

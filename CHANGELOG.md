@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+- **Municipalities, 2015–2024**: all 308 municipalities from PortugalINE.jl's
+  layer, the mainland on the base map and the Azores and Madeira in two
+  insets on the same state (year, indicator, selection). Rates per resident
+  are derived from INE's counts. Classes are tail-split percentiles within
+  each year (10th, 25th, 50th, 75th, 90th, 97th), so the skewed tails get
+  their own classes; the legend gives each class's range and count, over a
+  strip with a tick per municipality. A change mode colours the change in
+  percentile rank since 2015 on a diverging blue (fall) and orange (rise)
+  scale, checked in simulated colour blindness. On this map the selection
+  is a white outline, since orange is the rise. (2026-12-02)
+
 ### Changed
 - Colours: a single-hue blue lightness ramp instead of viridis. It is
   colour-blind safe because only lightness carries the order. The selected

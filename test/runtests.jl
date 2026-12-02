@@ -12,6 +12,11 @@ const SITE = normpath(joinpath(@__DIR__, "..", "site"))
     # exact geometry (PortugalINE.jl, CAOP2024).
     @test p.units == 2882 && p.periods == 6 && p.links == 8409
     @test p.columns == ["income", "births", "area_km2"] && p.level == "parish"
+    # All 308 municipalities over 2015-2024, mainland and islands: 739 mainland
+    # and 32 island links (PortugalINE.jl, four CAOP2024 files).
+    m = r["portugal_municipalities"]
+    @test m.units == 308 && m.periods == 10 && m.links == 771 && m.level == "municipality"
+    @test m.columns == ["rsi_n", "ub", "income", "gini", "p80p20", "pop", "pop15_24", "pop25_64", "area_km2"]
 end
 
 # A copy of the parish layer, damaged one way at a time.
@@ -50,16 +55,20 @@ end
 end
 
 @testset "the pages load what exists, from pinned versions" begin
-    for page in ["index.html", joinpath("maps", "parish-panel", "index.html")]
+    maps = ["parish-panel", "municipalities"]
+    for page in ["index.html"; [joinpath("maps", m, "index.html") for m in maps]]
         html = read(joinpath(SITE, page), String)
         # Every library is pinned to an exact version.
         for m in eachmatch(r"https://(?:unpkg\.com|cdn\.jsdelivr\.net/npm)/([^\"']+)", html)
             @test occursin(r"@\d+\.\d+\.\d+", m.captures[1])
         end
     end
-    js = read(joinpath(SITE, "maps", "parish-panel", "main.js"), String)
-    for m in eachmatch(r"\.\./\.\./data/([\w/.-]+\.json)", js)
-        @test isfile(joinpath(SITE, "data", m.captures[1]))
+    for map in maps
+        js = read(joinpath(SITE, "maps", map, "main.js"), String)
+        paths = [m.captures[1] for m in eachmatch(r"\.\./\.\./data/([\w/.-]+\.(?:json|md))", js)]
+        @test length(paths) == 4 && all(p -> isfile(joinpath(SITE, "data", p)), paths)
+        # The gallery links every map.
+        @test occursin("maps/$map/index.html", read(joinpath(SITE, "index.html"), String))
     end
 end
 

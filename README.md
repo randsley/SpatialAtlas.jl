@@ -20,7 +20,7 @@ committed under `site/data/<name>/`. Nothing here depends on those packages.
 | [Parishes in 3D](site/maps/parish-panel/) | the 2,882 mainland parishes, 2018-2023: height and colour from two INE indicators; click a parish for its row of the weights matrix | extrusion, time slider with play, weights network, shareable URL state |
 | [Municipalities, 2015–2024](site/maps/municipalities/) | all 308 municipalities, the Azores and Madeira in insets: minimum-income and unemployment-benefit rates, income, Gini, P80/P20, density; by level in the year or by change in percentile rank since 2015 | optional 3D (height from a second indicator), island insets on one state, a legend that states values (a tick per municipality, class ranges and counts), tail-split classes, a diverging change scale |
 
-| [Europe's regions on a globe](site/maps/europe-globe/) | the 258 NUTS 2 regions of the EU, Norway and Switzerland, the outermost ones included, 1999–2025: GDP per head (PPS and euros), real GDP, unemployment, investment share, population | MapLibre's globe with its own layers (no deck.gl: its lines do not draw on the globe in 9.3), optional 3D, the municipalities map's legend and change mode, a jump list to the outermost regions |
+| [Europe's regions on a globe](site/maps/europe-globe/) | the 258 NUTS 2 regions of the EU, Norway and Switzerland, the outermost ones included, 1999–2025: GDP per head (PPS and euros), real GDP, unemployment, investment share, population | MapLibre's globe with its own layers, the weights network as a deck.gl layer, optional 3D, the municipalities map's legend and change mode, a jump list to the outermost regions |
 
 Blocked: a **spillover pulse** (a shock to one parish spreading through
 (I − ρW)⁻¹). The ρ̂ estimated on the parishes measures spatial dependence, not
@@ -62,7 +62,7 @@ julia --project=. -e 'using Pkg; Pkg.test()'    # the layer checks
 ```
 
 There is no build step. The pages load pinned library versions from unpkg
-and jsDelivr (`maplibre-gl@5.24.1`, `deck.gl@9.3.12`, `topojson-client@3.1.0`),
+and jsDelivr (`maplibre-gl@5.24.1`, `deck.gl@9.4.1`, `topojson-client@3.1.0`),
 and the base map comes from [OpenFreeMap](https://openfreemap.org).
 
 ## Credits

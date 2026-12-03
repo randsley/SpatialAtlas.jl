@@ -3,6 +3,23 @@
 ## Unreleased
 
 ### Added
+- **The weights network on the globe**: the 561 queen links as a deck.gl
+  `LineLayer` over MapLibre's globe, on with a button (`l=1` in the URL); a
+  selected region's links in white, always. deck.gl's globe view culls back
+  faces by default, which hides flat primitives on a MapLibre globe (deck.gl
+  issue 10519), so the layer sets `cullMode: 'none'`, and links with an end
+  behind the globe are left out by MapLibre's occlusion test. (2026-12-03)
+
+### Changed
+- deck.gl 9.3.12 → 9.4.1 on the parish and municipalities maps (9.4.2 is
+  under the two-week pinning age). Both retested in Chrome. (2026-12-03)
+
+### Fixed
+- The globe's hover and click in 3D: MapLibre 5.24 cannot query a
+  fill-extrusion on the globe, so they found nothing. The flat layer now stays
+  drawn at opacity 0 in 3D and is queried instead. (2026-12-03)
+
+### Added
 - **Europe's regions on a globe**: the 258 NUTS 2 regions of the EU, Norway
   and Switzerland, 1999–2025, from a new layer (`europe_nuts2`) that
   SpatialEconometrics.jl's build writes through `PortugalINE.write_layer`:

@@ -2,10 +2,14 @@
 // layer (written by SpatialEconometrics.jl's build_europe_layer.jl through
 // PortugalINE.write_layer), on MapLibre's globe.
 //
-// Drawn with MapLibre's own layers only (fill, line, fill-extrusion), not
-// deck.gl: on the globe, deck.gl 9.3's line layers do not draw, and both
-// attempts to make them draw froze Chrome (PLAN_NUTS2.md). MapLibre draws its
-// layers on the globe natively, as it draws the base map.
+// The regions are MapLibre's own layers (fill, line, fill-extrusion), which
+// MapLibre draws on the globe natively, as it draws the base map. The weights
+// network is a deck.gl LineLayer: deck.gl's MapboxOverlay reads MapLibre's
+// globe projection and draws in a GlobeView. Its view culls back faces by
+// default, which hides flat primitives on the near side of a MapLibre globe
+// (deck.gl issue 10519), so the layer turns culling off. Then links on the far
+// side would show through the globe, so links with an end behind it are left
+// out, by MapLibre's own occlusion test (the one that hides its markers).
 "use strict";
 
 const FILES = {
@@ -36,6 +40,8 @@ const CHANGE_BREAKS = [-25, -10, -3, 3, 10, 25];
 const CHANGE_LABELS = ["fell more than 25", "fell 10 to 25", "fell 3 to 10", "within 3",
                        "rose 3 to 10", "rose 10 to 25", "rose more than 25"];
 const NODATA = "rgb(70, 74, 84)";
+const LINKS = [255, 204, 102, 150];          // the weights network: amber, over the blues
+const SELECT_LINE = [255, 255, 255, 235];
 // 3D: height is a second indicator's percentile within the year. Metres for
 // the top percentile: Europe is about 4,000 km across.
 const MAX_HEIGHT = 300000;
@@ -77,7 +83,7 @@ function scale(row) {
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   return { year: h.get("year"), colour: h.get("c"), mode: h.get("m"), sel: h.get("p"),
-           height: h.get("h"), d3: h.get("3d") };
+           height: h.get("h"), d3: h.get("3d"), links: h.get("l") };
 }
 
 async function main() {
@@ -128,6 +134,7 @@ async function main() {
     playing: null,
     height: VARS[h0.height] ? h0.height : "pop",
     extrude: h0.d3 === "1" && h0.mode !== "change",
+    links: h0.links === "1",
   };
   state.t = vals.periods.includes(h0.year) ? vals.periods.indexOf(h0.year) : lastFull(state.colour);
 
@@ -151,7 +158,9 @@ async function main() {
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
   map.on("style.load", () => map.setProjection({ type: "globe" }));
-  window.atlas = { map, state };    // for inspection from the console
+  const overlay = new deck.MapboxOverlay({ interleaved: false, layers: [] });
+  map.addControl(overlay);
+  window.atlas = { map, state, overlay };    // for inspection from the console
 
   const V = () => VARS[state.colour];
   const current = i => state.mode === "change" ? V().change[state.t][i] : V().values[state.t][i];
@@ -176,8 +185,46 @@ async function main() {
     }
     const id = state.sel == null ? -1 : state.sel;
     for (const l of ["sel-halo", "sel-line"]) map.setFilter(l, ["==", ["get", "i"], id]);
-    map.setLayoutProperty("fill", "visibility", state.extrude ? "none" : "visible");
+    // In 3D the flat layer stays, unseen: MapLibre (5.24) cannot query a
+    // fill-extrusion on the globe, so hover and click use the footprints.
+    map.setPaintProperty("fill", "fill-opacity", state.extrude ? 0
+      : ["coalesce", ["feature-state", "o"], 0.94]);
     map.setLayoutProperty("ext", "visibility", state.extrude ? "visible" : "none");
+    links();
+  }
+  // The weights: all 561 links when asked for, a selected region's always. In
+  // 3D the ends sit on the prisms' tops. The outermost regions have none.
+  // Which centroids are on the visible side of the globe. `isLocationOccluded`
+  // is MapLibre's internal test (5.24); without it every link is drawn.
+  const seen = new Uint8Array(n).fill(1);
+  let seenKey = "";
+  function look() {
+    const t = map.transform;
+    if (typeof t.isLocationOccluded !== "function") return false;
+    for (let i = 0; i < n; i++) seen[i] = t.isLocationOccluded(new maplibregl.LngLat(...lk.centroids[i])) ? 0 : 1;
+    const key = seen.join("");
+    if (key === seenKey) return false;
+    seenKey = key;
+    return true;
+  }
+  function links() {
+    look();
+    const edges = (state.links ? lk.links : state.sel == null ? [] : nbrs[state.sel].map(j => [state.sel, j]))
+      .filter(([i, j]) => seen[i] && seen[j]);
+    const hp = VARS[state.height].year[state.t].pct;
+    const z = i => !state.extrude || hp[i] == null ? 0 : (hp[i] / 100) * MAX_HEIGHT + 2000;
+    overlay.setProps({ layers: edges.length ? [new deck.LineLayer({
+      id: "links", data: edges, pickable: false,
+      getSourcePosition: e => [...lk.centroids[e[0]], z(e[0])],
+      getTargetPosition: e => [...lk.centroids[e[1]], z(e[1])],
+      // The selected region's links stand out from the rest of the network.
+      getColor: e => e[0] === state.sel || e[1] === state.sel ? SELECT_LINE : LINKS,
+      getWidth: e => e[0] === state.sel || e[1] === state.sel ? 2.2 : 1.2, widthUnits: "pixels",
+      parameters: { cullMode: "none" },        // see the note at the top
+      updateTriggers: { getColor: state.sel, getWidth: state.sel,
+                        getSourcePosition: [state.extrude, state.height, state.t],
+                        getTargetPosition: [state.extrude, state.height, state.t] },
+    })] : [] });
   }
   function render() { paint(); legend(); info(); writeHash(); }
 
@@ -207,7 +254,7 @@ async function main() {
 
   const tip = document.getElementById("tip");
   function hover(e) {
-    const f = map.queryRenderedFeatures(e.point, { layers: [state.extrude ? "ext" : "fill"] })[0];
+    const f = map.queryRenderedFeatures(e.point, { layers: ["fill"] })[0];
     map.getCanvas().style.cursor = f ? "pointer" : "";
     if (!f) { tip.hidden = true; return; }
     tip.innerHTML = tooltip(f.properties.i);
@@ -312,6 +359,7 @@ async function main() {
     const h = new URLSearchParams({ year: vals.periods[state.t], c: state.colour });
     if (state.mode === "change") h.set("m", "change");
     if (state.extrude) { h.set("3d", "1"); h.set("h", state.height); }
+    if (state.links) h.set("l", "1");
     if (state.sel != null) h.set("p", vals.units[state.sel]);
     history.replaceState(null, "", "#" + h.toString());
   }
@@ -345,7 +393,13 @@ async function main() {
     if (state.mode === "change" && state.extrude) set3d(false); else show3d();
     render();
   };
-  showMode(); show3d();
+  const tl = document.getElementById("tlinks");
+  const showLinks = () => {
+    tl.setAttribute("aria-pressed", state.links);
+    tl.title = "Show the queen-contiguity links of the weights matrix";
+  };
+  tl.onclick = () => { state.links = !state.links; showLinks(); render(); };
+  showMode(); show3d(); showLinks();
   const play = document.getElementById("play");
   play.onclick = () => {
     if (state.playing) { clearInterval(state.playing); state.playing = null; play.textContent = "▶"; play.setAttribute("aria-label", "Play"); return; }
@@ -364,9 +418,10 @@ async function main() {
     addLayers();
     if (state.extrude) map.jumpTo({ pitch: 45 });
     map.on("mousemove", hover);
+    map.on("move", () => { if (look()) links(); });   // turning the globe hides or shows links
     map.on("mouseout", () => { tip.hidden = true; });
     map.on("click", e => {
-      const f = map.queryRenderedFeatures(e.point, { layers: [state.extrude ? "ext" : "fill"] })[0];
+      const f = map.queryRenderedFeatures(e.point, { layers: ["fill"] })[0];
       select(f ? f.properties.i : null, false);
     });
     document.getElementById("loading").remove(); setYear(state.t);

@@ -106,13 +106,35 @@ borders are needed for a choropleth. Looked at in Chrome after a restart:
 globe, borders, tooltip, selection, card, 3D, change mode and the jump list
 work; no hang, no console errors.
 
+## Done 2026-12-03: deck.gl 9.4.1 and the network on the globe
+
+- **Pinned 9.4.1, not 9.4.2**: 9.4.2 (2026-11-24) was nine days old; 9.4.1
+  (2026-10-28) passes the two-week rule. The parish and municipalities maps
+  work on it in Chrome (flat, 3D, network, playback; no console errors).
+- **`@deck.gl/maplibre` has no browser bundle** (ESM and CJS only), so the
+  pages keep the UMD `deck.gl` bundle. Its `MapboxOverlay` reads MapLibre's
+  globe projection and draws in a `GlobeView`; its projection matched
+  MapLibre's to the pixel.
+- **The 9.4 notes did not hold for `LineLayer`**: on 9.4.1 it still drew
+  nothing on the globe, non-interleaved or interleaved. The cause is deck.gl
+  issue 10519: `GlobeView` sets `cullMode: 'back'` by default (since 9.3.3),
+  which culls flat primitives on the near side of a MapLibre globe. Its fixes
+  (#10750, #10914) cover `TextLayer` and `IconLayer` only. The documented
+  workaround, `parameters: { cullMode: 'none' }` on the layer, works on 9.4.1
+  without a hang (it froze Chrome on 9.3.12).
+- **Culling off shows the far side through the globe**, so links with an end
+  behind it are dropped, by MapLibre's `transform.isLocationOccluded` (an
+  internal API, guarded: without it every link is drawn). Checked from the
+  Pacific (0 of 561 drawn) and with Europe on the horizon.
+- **Found on the way**: in 3D the globe's hover and click found nothing,
+  since 40ba714. MapLibre 5.24 cannot query a fill-extrusion on the globe
+  (checked with deck.gl removed). The flat layer now stays at opacity 0 in 3D
+  and is queried.
+
 ## To do later
 
-- **Upgrade to deck.gl 9.4.x** (option 2 of 2026-12-02): it adds
-  `@deck.gl/maplibre` and globe fixes, and lines draw on the globe without the
-  workaround. Then add the weights network to the globe. Check the release is
-  at least two weeks old (the pinning rule) and retest the parish and
-  municipalities maps on it.
+- deck.gl 9.4.2 or later, once past the pinning age; recheck whether
+  `LineLayer` still needs `cullMode: 'none'` on the globe.
 
 ## Out of scope
 
